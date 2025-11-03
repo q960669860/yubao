@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>一份神秘礼物🎃</title>
+  <style>
+    /* 根变量定义 */
+    :root {
+      --bg: #ffffff;
+      --text: #1a1a1a;
+      --subtext: #4d4d4d;
+      --border: #e5e5e5;
+      --shadow: 0 8px 24px rgba(0,0,0,0.12);
+      --shadow-heavy: 0 20px 48px rgba(0,0,0,0.16);
+      --overlay: rgba(0, 0, 0, 0.4);
+      --accent: #0078d4; /* Windows 蓝 */
+    }
+
+    /* 全局样式重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      height: 100%;
+    }
+    
+    body {
+      background: linear-gradient(135deg, #f0f4f8 0%, #e8eef5 50%, #dfe7f0 100%);
+      color: var(--text);
+      font-family: "Noto Sans SC", Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+    }
+    
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    /* 弹出层样式 */
+    #popup-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+    
+    /* 入场弹窗样式 - 基于styles.css */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay);
+      display: grid;
+      place-items: center;
+      z-index: 9999;
+    }
+    
+    .modal {
+      width: min(92vw, 520px);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow-heavy);
+      text-align: left;
+      overflow: hidden;
+      animation: modal-appear 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    .modal .titlebar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: #f3f3f3;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .modal .titlebar .icon {
+      font-size: 18px;
+    }
+    
+    .modal .titlebar .title {
+      font-weight: 700;
+    }
+    
+    .modal .content {
+      padding: 16px 16px 8px;
+      color: var(--subtext);
+      text-align: center;
+      font-size: 16px;
+    }
+    
+    .modal .actions {
+      padding: 0 16px 16px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    
+    /* 按钮样式 - 基于styles.css */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-weight: 600;
+      letter-spacing: .2px;
+      background: #f7f7f7;
+      transition: all 0.2s ease;
+    }
+    
+    .btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: #0a6ecf;
+    }
+    
+    .btn:hover {
+      filter: brightness(0.98);
+    }
+    
+    .btn.primary:hover {
+      filter: brightness(1.05);
+    }
+    
+    .btn:active {
+      transform: translateY(1px);
+    }
+    
+    /* 屏幕弹窗（温馨提示）样式 - 基于styles.css */
+    .popup {
+      position: absolute;
+      width: 230px;
+      color: var(--text);
+      background: #ffffff;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15), 0 8px 32px rgba(0,0,0,0.08);
+      font-size: 13px;
+      line-height: 1.4;
+      pointer-events: none;
+      user-select: none;
+      transform-origin: center;
+      overflow: hidden;
+    }
+    
+    .popup .header {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      background: #f3f3f3;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .popup .header .icon {
+      font-size: 12px;
+    }
+    
+    .popup .header .title {
+      font-weight: 800;
+      font-size: 11px;
+    }
+    
+    .popup .content {
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+    }
+    
+    /* 不同颜色主题的弹窗背景 - 基于styles.css */
+    .popup.theme-blue .header {
+      background: #e3f2fd;
+      border-bottom-color: #bbdefb;
+    }
+    
+    .popup.theme-blue .content {
+      background: #f1f8ff;
+    }
+    
+    .popup.theme-green .header {
+      background: #e8f5e9;
+      border-bottom-color: #c8e6c9;
+    }
+    
+    .popup.theme-green .content {
+      background: #f1f8f4;
+    }
+    
+    .popup.theme-orange .header {
+      background: #fff3e0;
+      border-bottom-color: #ffe0b2;
+    }
+    
+    .popup.theme-orange .content {
+      background: #fffaf3;
+    }
+    
+    .popup.theme-purple .header {
+      background: #f3e5f5;
+      border-bottom-color: #e1bee7;
+    }
+    
+    .popup.theme-purple .content {
+      background: #faf5fc;
+    }
+    
+    .popup.theme-pink .header {
+      background: #fce4ec;
+      border-bottom-color: #f8bbd0;
+    }
+    
+    .popup.theme-pink .content {
+      background: #fff0f5;
+    }
+    
+    /* 动画效果 - 基于styles.css */
+    @keyframes modal-appear {
+      0% {
+        opacity: 0;
+        transform: scale(0.7) translateY(-20px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    
+    /* 从不同方向弹出的动画 - 基于styles.css */
+    @keyframes popup-from-top {
+      0% {
+        opacity: 0;
+        transform: scale(0.3) translateY(-60px);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.08) translateY(0);
+      }
+      80% {
+        transform: scale(0.95) translateY(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    
+    @keyframes popup-from-bottom {
+      0% {
+        opacity: 0;
+        transform: scale(0.3) translateY(60px);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.08) translateY(0);
+      }
+      80% {
+        transform: scale(0.95) translateY(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+    
+    @keyframes popup-from-left {
+      0% {
+        opacity: 0;
+        transform: scale(0.3) translateX(-60px);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.08) translateX(0);
+      }
+      80% {
+        transform: scale(0.95) translateX(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateX(0);
+      }
+    }
+    
+    @keyframes popup-from-right {
+      0% {
+        opacity: 0;
+        transform: scale(0.3) translateX(60px);
+      }
+      60% {
+        opacity: 1;
+        transform: scale(1.08) translateX(0);
+      }
+      80% {
+        transform: scale(0.95) translateX(0);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateX(0);
+      }
+    }
+    
+    /* 动画类 */
+    .anim-top {
+      animation: popup-from-top 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    .anim-bottom {
+      animation: popup-from-bottom 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    .anim-left {
+      animation: popup-from-left 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    .anim-right {
+      animation: popup-from-right 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    
+    /* 礼物容器样式 */
+    .gift-container {
+      display: none;
+      text-align: center;
+      padding: 40px;
+    }
+    
+    /* 礼物盒子样式 */
+    .gift-box {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 30px;
+      cursor: pointer;
+    }
+    
+    .gift-lid {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      border-radius: 10px 10px 0 0;
+      transition: all 0.5s ease;
+      z-index: 2;
+    }
+    
+    .gift-body {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 150px;
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      border-radius: 0 0 10px 10px;
+    }
+    
+    .gift-ribbon {
+      position: absolute;
+      background: #ffd700;
+      z-index: 1;
+    }
+    
+    .gift-ribbon.vertical {
+      top: 0;
+      left: 50%;
+      width: 20px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+    
+    .gift-ribbon.horizontal {
+      top: 25%;
+      left: 0;
+      width: 100%;
+      height: 20px;
+    }
+    
+    /* 点击后的动画 */
+    .gift-box:hover .gift-lid {
+      transform: translateY(-20px);
+    }
+    
+    .gift-box.open .gift-lid {
+      transform: translateY(-100px) rotate(20deg);
+    }
+    
+    /* 惊喜内容样式 */
+    .surprise-content {
+      display: none;
+      margin-top: 20px;
+    }
+    
+    .surprise-content h2 {
+      font-size: 28px;
+      color: var(--text);
+      margin-bottom: 15px;
+      font-weight: 800;
+    }
+    
+    .surprise-content p {
+      font-size: 18px;
+      color: var(--subtext);
+      line-height: 1.8;
+    }
+    
+    /* 装饰性元素 */
+    .decorative-ball {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(5px);
+      animation: float 6s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-20px) rotate(10deg);
+      }
+    }
+    
+    /* 下落动画 */
+    @keyframes falling {
+      0% {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+    
+    /* 响应式设计 */
+    @media (max-width: 640px) {
+      .popup {
+        width: min(230px, 85vw);
+        font-size: 13px;
+      }
+      
+      .popup .content {
+        font-size: 16px;
+      }
+      
+      .gift-box {
+        width: 150px;
+        height: 150px;
+      }
+      
+      .gift-lid {
+        height: 40px;
+      }
+      
+      .gift-body {
+        height: 110px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- 初始弹窗 -->
+    <div class="modal-backdrop" id="start-backdrop" aria-hidden="false">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="titlebar">
+          <span class="icon">🎃</span>
+          <span class="title" id="modal-title">鱼宝专属-神秘的礼物</span>
+        </div>
+        <div class="content">您有一份神秘礼物，确定要打开吗？</div>
+        <div class="actions">
+          <button class="btn primary" id="confirm-btn" autofocus>确定</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 弹出层 -->
+    <div id="popup-layer" aria-live="polite" aria-atomic="false"></div>
+    
+    <!-- 礼物容器 -->
+    <div id="gift-container" class="gift-container">
+      <div class="gift-box" id="gift-box">
+        <div class="gift-lid"></div>
+        <div class="gift-body"></div>
+        <div class="gift-ribbon vertical"></div>
+        <div class="gift-ribbon horizontal"></div>
+      </div>
+      <div id="surprise-content" class="surprise-content">
+        <h2>🎉 恭喜你，最特别的那个人！</h2>
+        <p>这一份小小的礼物，为你量身定做，藏着我的满满心意，只为给你带来一丝不期而至的温暖。</p>
+        <p>愿你的每一天都被温柔包围，像你一样无可替代。你值得所有的美好与惊喜。</p>
+        
+      </div>
+    </div>
+    
+    <!-- 背景音乐 -->
+    <audio id="bgMusic" preload="auto" loop>
+      <source src="http://music.163.com/song/media/outer/url?id=491949648.mp3" type="audio/mpeg">
+    </audio>
+    <script>
+      // 等待DOM加载完成
+      document.addEventListener('DOMContentLoaded', function() {
+        // 获取DOM元素
+        const startBackdrop = document.getElementById('start-backdrop');
+        const confirmBtn = document.getElementById('confirm-btn');
+        const giftContainer = document.getElementById('gift-container');
+        const giftBox = document.getElementById('gift-box');
+        const surpriseContent = document.getElementById('surprise-content');
+        const bgMusic = document.getElementById('bgMusic');
+        const popupLayer = document.getElementById('popup-layer');
+        
+        // 祝福语
+        const messages = [
+            '鱼宝，多喝水哦~',
+            '鱼宝，好好爱自己',
+            '鱼宝，期待下一次见面',
+            '鱼宝，记得吃水果',
+            '鱼宝，你真的很美哦',
+            '鱼宝，你真的很可爱呢',
+            '鱼宝，保持好心情',
+            '鱼宝，珍惜每一刻',
+            '鱼宝，学会爱自己，才能更好地爱别人',
+            '鱼宝，顺顺利利',
+            '鱼宝，保持微笑呀',
+            '鱼宝，期待下一次见面',
+            '鱼宝，所有烦恼都消失',
+            '鱼宝，我想你了',
+            '鱼宝，别熬夜',
+            '鱼宝，今天过的开心嘛',
+            '鱼宝，我一直都在',
+            '鱼宝，你超棒的',
+            '鱼宝，早点休息',
+            '鱼宝，记得护肤',
+            '鱼宝，珍惜每一个瞬间',
+            '鱼宝，每天做一件开心的事',
+            '鱼宝，你值得拥有更好的',
+            '鱼宝，笑容是最好的妆容',
+            '鱼宝，要顺顺利利的',
+            '鱼宝，不要让压力摧垮你',
+            '鱼宝，要相信自己',
+            '鱼宝，保持好心情，每天都是好日子',
+            '鱼宝，适当休息，别太劳累',
+            '鱼宝，要学会爱自己',
+            '鱼宝，每天保持一点微笑',
+            '鱼宝，享受生活，享受每一刻',
+            '鱼宝，人生要有梦想，不要放弃追求',
+            '鱼宝，做自己的英雄',
+            '鱼宝，做事要坚持，别轻言放弃',
+            '鱼宝，拥有一颗善良的心',
+            '鱼宝，享受独处的时光',
+            '鱼宝，快乐来自内心',
+            '鱼宝，记得和我分享哦',
+            '鱼宝，每天都值得庆祝',
+            '鱼宝，保持好习惯',
+            '鱼宝，关注自己的内心世界',
+            '鱼宝，努力让自己变得更好',
+            '鱼宝，多与我分享喜悦',
+            '鱼宝，每天给自己一个微笑',
+            '鱼宝，珍惜现在的时光',
+            '鱼宝，有目标的人生才有动力',
+            '鱼宝，多做自己喜欢的事情',
+            '鱼宝，坚持自己的信念',
+            '鱼宝，不要太劳累了',
+            '鱼宝，多为自己考虑',
+            '鱼宝，坚持锻炼，保持健康',
+            '鱼宝，要相信自己的能力',
+            '鱼宝，不要要辛苦了',
+            '鱼宝，我一直都在',
+            '鱼宝，要照顾好自己',
+            '鱼宝，每天都是新的开始',
+            '鱼宝，活在当下',
+            '鱼宝，向前看，不要回头',
+            '鱼宝，要有耐心，做事不急躁',
+            '鱼宝，学会聆听自己的内心',
+            '鱼宝，你真是一个小仙女',
+            '鱼宝，无论遇到什么困难，都要保持积极心态',
+            '鱼宝，每天笑一笑，心情更好',
+            '鱼宝，要有自己的人生规划',
+            '鱼宝，不要EMO呀',
+            '鱼宝，每天都是一次新的机会',
+            '鱼宝，坚持自己的梦想',
+            '鱼宝，珍惜拥有的一切',
+            '鱼宝，与其等待，不如主动出击',
+            '鱼宝，生活中充满了爱与希望',
+            '鱼宝，保持自信，你真的很棒',
+            '鱼宝，每个人都值得拥有幸福',
+            '鱼宝，向内心看，找到最真实的自己',
+            '鱼宝，相信自己',
+            '鱼宝，保持对生活的热爱',
+            '鱼宝，你一定会成功的',
+            '鱼宝，爱自己，爱生活',
+            '鱼宝，我相信你',
+            '鱼宝，慢慢走，慢慢享受生活',
+            '鱼宝，每天为你加油',
+            '鱼宝，保持清新的心态',
+            '鱼宝，用心去感受生活',
+            '鱼宝，把握每个当下，享受生活',
+            '鱼宝，不要让任何事物影响你的情绪',
+            '鱼宝，记得给自己留一点空间',
+            '鱼宝，你是一个有趣的人',
+            '鱼宝，享受人生的每一刻',
+            '鱼宝，生活中总有不期而遇的温暖',
+            '鱼宝，每天都要充满活力',
+            '鱼宝，要学会放松自己',
+            '鱼宝，幸福其实很简单',
+            '鱼宝，记得为自己而活',
+            '鱼宝，每一天都是新的希望',
+            '鱼宝，勇敢去追求自己的梦想',
+            '鱼宝，记得不为过去的失误而后悔',
+            '鱼宝，每天都要充满期待',
+            '鱼宝，感谢所有给予你帮助的人',
+            '鱼宝，不要轻易放弃'
+          ];
+          
+          // 主题
+          const themes = [
+            'theme-pink',
+            'theme-blue',
+            'theme-green',
+            'theme-purple',
+            'theme-orange',
+            'theme-yellow',
+            'theme-cyan',
+            'theme-lime'
+          ];
+          
+          // 动画方向
+          const animations = [
+            'anim-top',
+            'anim-bottom',
+            'anim-left',
+            'anim-right',
+            'anim-topleft',
+            'anim-topright',
+            'anim-bottomleft',
+            'anim-bottomright'
+        ];
+        
+        // 点击确认按钮
+        confirmBtn.addEventListener('click', function() {
+          // 隐藏初始弹窗
+          startBackdrop.style.display = 'none';
+          
+          // 显示礼物容器
+          giftContainer.style.display = 'block';
+          
+          // 尝试播放背景音乐
+          // try {
+          //   bgMusic.play().catch(err => {
+          //     console.log('需要用户交互才能播放音乐:', err);
+          //   });
+          // } catch (e) {
+          //   console.log('播放音乐失败:', e);
+          // }
+          
+          // 添加一些特效
+          // createConfetti();
+          
+          // 开始显示随机提示
+          // showRandomMessages();
+        });
+        
+        // 点击礼物盒子
+        giftBox.addEventListener('click', function() {
+          // 给礼物盒子添加打开的类
+          giftBox.classList.add('open');
+          
+          // 尝试播放背景音乐
+          try {
+            bgMusic.play().catch(err => {
+              console.log('需要用户交互才能播放音乐:', err);
+            });
+          } catch (e) {
+            console.log('播放音乐失败:', e);
+          }
+
+          // 1秒后显示惊喜内容
+          setTimeout(function() {
+            surpriseContent.style.display = 'block';
+            createMoreConfetti();
+            
+            // 显示更多提示
+            showMoreMessages();
+          }, 1000);
+        });
+        
+        // 创建简单的彩带动画
+        function createConfetti() {
+          const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE', '#B2FF59', '#EEFF41', '#FFFF00', '#FFD740', '#FFAB40', '#FF6E40'];
+          
+          for (let i = 0; i < 50; i++) {
+            createConfettiElement(colors, 10, 5, 3, 2, 5000);
+          }
+        }
+        
+        // 创建更多彩带
+        function createMoreConfetti() {
+          const colors = ['#FF5252', '#FF4081', '#E040FB', '#7C4DFF', '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', '#64FFDA', '#69F0AE', '#B2FF59', '#EEFF41', '#FFFF00', '#FFD740', '#FFAB40', '#FF6E40'];
+          
+          for (let i = 0; i < 100; i++) {
+            createConfettiElement(colors, 15, 8, 4, 3, 7000, true);
+          }
+        }
+        
+        // 创建单个彩带元素
+        function createConfettiElement(colors, maxSize, minSize, maxDuration, minDuration, removeTime, withShapes = false) {
+          const confetti = document.createElement('div');
+          const size = Math.random() * maxSize + minSize;
+          const color = colors[Math.floor(Math.random() * colors.length)];
+          
+          confetti.style.position = 'absolute';
+          confetti.style.width = size + 'px';
+          confetti.style.height = size + 'px';
+          confetti.style.background = color;
+          
+          // 如果启用形状变化
+          if (withShapes) {
+            const shape = Math.floor(Math.random() * 3);
+            if (shape === 1) {
+              // 方形
+              confetti.style.borderRadius = '0';
+            } else if (shape === 2) {
+              // 三角形
+              confetti.style.width = '0';
+              confetti.style.height = '0';
+              confetti.style.borderLeft = size/2 + 'px solid transparent';
+              confetti.style.borderRight = size/2 + 'px solid transparent';
+              confetti.style.borderBottom = size + 'px solid ' + color;
+              confetti.style.background = 'none';
+            }
+          } else {
+            confetti.style.borderRadius = '50%';
+          }
+          
+          confetti.style.left = Math.random() * 100 + '%';
+          confetti.style.top = '-30px';
+          confetti.style.opacity = Math.random() * 0.8 + 0.2;
+          confetti.style.animation = `falling ${Math.random() * maxDuration + minDuration}s linear forwards`;
+          confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+          confetti.style.zIndex = '9999';
+          
+          popupLayer.appendChild(confetti);
+          
+          // 动画结束后移除元素
+          // setTimeout(function() {
+          //   confetti.remove();
+          // }, removeTime);
+        }
+        
+        // 显示随机提示消息
+        function showRandomMessages() {
+          // 显示5个随机提示
+          for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+              createPopupMessage();
+            }, i * 1000);
+          }
+        }
+        
+        // 显示更多提示消息
+        function showMoreMessages() {
+          // 显示10个随机提示
+          for (let i = 0; i < 99; i++) {
+            setTimeout(() => {
+              createPopupMessage();
+            }, i * 800);
+          }
+        }
+        
+        // 创建弹窗消息
+        function createPopupMessage() {
+          const popup = document.createElement('div');
+          const header = document.createElement('div');
+          const icon = document.createElement('span');
+          const title = document.createElement('span');
+          const content = document.createElement('div');
+          
+          // 设置类和内容
+          popup.className = 'popup';
+          header.className = 'header';
+          icon.className = 'icon';
+          title.className = 'title';
+          content.className = 'content';
+          
+          // 随机选择主题和动画
+          const randomTheme = themes[Math.floor(Math.random() * themes.length)];
+          const randomAnimation = animations[Math.floor(Math.random() * animations.length)];
+          const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+          
+          popup.classList.add(randomTheme, randomAnimation);
+          
+          // 设置内容
+          icon.textContent = '💝';
+          title.textContent = '提示';
+          content.textContent = randomMessage;
+          
+          // 组装DOM
+          header.appendChild(icon);
+          header.appendChild(title);
+          popup.appendChild(header);
+          popup.appendChild(content);
+          
+          // 随机位置
+          const { innerWidth, innerHeight } = window;
+          const left = Math.random() * (innerWidth - 230);
+          const top = Math.random() * (innerHeight - 100);
+          
+          popup.style.left = left + 'px';
+          popup.style.top = top + 'px';
+          
+          // 添加到DOM
+          popupLayer.appendChild(popup);
+          
+          // 几秒后移除
+          // setTimeout(() => {
+          //   popup.style.transition = 'opacity 0.5s ease';
+          //   popup.style.opacity = '0';
+          //   setTimeout(() => {
+          //     popup.remove();
+          //   }, 500);
+          // }, 3000 + Math.random() * 2000);
+        }
+        
+        // 添加键盘支持
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            if (startBackdrop.style.display !== 'none') {
+              confirmBtn.click();
+            } else if (!giftBox.classList.contains('open')) {
+              giftBox.click();
+            }
+          }
+        });
+        
+        // 添加触摸支持（移动设备）
+        document.addEventListener('touchstart', function() {
+          // 触摸时尝试播放音乐
+          try {
+            bgMusic.play().catch(err => {
+              console.log('需要用户交互才能播放音乐:', err);
+            });
+          } catch (e) {
+            console.log('播放音乐失败:', e);
+          }
+        }, { once: true });
+      });
+    </script>
+  </div>
+</body>
+</html>
